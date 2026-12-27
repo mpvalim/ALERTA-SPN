@@ -2,6 +2,7 @@
 
 API gratuita, sem chave. Docs: https://docs.openalex.org
 """
+import os
 import re
 import requests
 
@@ -10,6 +11,9 @@ from config import OPENALEX_MAILTO
 BASE_URL = "https://api.openalex.org/works"
 
 PER_PAGE = 200
+
+# Configure in the deployment environment; never hard-code the key.
+OPENALEX_API_KEY = os.getenv("OPENALEX_API_KEY", "").strip()
 MAX_RESULTS = 1000  # teto de segurança: evita busca genérica (ex: período de 70 anos) travar a página
 
 
@@ -22,6 +26,9 @@ def search_taxon_articles(taxon_name: str, from_date: str, to_date: str):
     articles = []
     cursor = "*"
     total_count = None
+
+    # Apply authentication to every page, including cursor-paginated requests.
+    headers = {"Authorization": f"Bearer {OPENALEX_API_KEY}"} if OPENALEX_API_KEY else {}
 
     while cursor and len(articles) < MAX_RESULTS:
         params = {
@@ -38,7 +45,7 @@ def search_taxon_articles(taxon_name: str, from_date: str, to_date: str):
         if OPENALEX_MAILTO:
             params["mailto"] = OPENALEX_MAILTO
 
-        resp = requests.get(BASE_URL, params=params, timeout=30)
+        resp = requests.get(BASE_URL, params=params, headers=headers, timeout=30)
         resp.raise_for_status()
         data = resp.json()
 
