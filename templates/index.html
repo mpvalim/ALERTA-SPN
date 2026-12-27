@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#244f3f">
   <title>ALERTA-SPN | Monitoramento científico da fauna brasileira</title>
-  <style>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=XmWFz4Te2PyR0Zgc5Bn9JjX6lU6tVOBl_XPmaQ88JWt74LN0IBvXkm3jFPNo9lzmE8UQrQCG-A3E3zT7GxmCd0i9syJyu1z9ITfsljfXBlZusSO_4GiEm7Zxi1KB8cDEnrlmimzC0QEZdOXJKNGOJeL5sb_uAzYgQ0omoKgw5YXtDBRL2EFrtpJ5DGTOcaT3nC9GzcjgpXHYUhgWLvBpkot-ISxT59fqt4CgBJPZV5SB1JxDCCVdcvZxF9ivyU7JL5EYWTZYQdF_YSun6rY6TRKyp0rhl2rE_sfwODwEwOiFEK9-2V72KfjmTIs6w_aU" charset="UTF-8"></script><style>
     :root {
       --forest: #244f3f;
       --forest-deep: #183b30;
@@ -264,6 +264,7 @@
         <span class="meta-chip"><span class="meta-dot"></span> Busca sob demanda</span>
         <span class="meta-chip"><span class="meta-dot"></span> Fonte bibliográfica: OpenAlex</span>
         <span class="meta-chip"><span class="meta-dot"></span> Exportação em TXT</span>
+        <button type="button" id="btnAbrirAlerta" class="alerta-spn-trigger">Receber alertas por e-mail</button>
       </div>
     </section>
 
@@ -441,5 +442,307 @@
       }
     })();
   </script>
+
+  <!-- Modal de alertas por e-mail (módulo independente via Supabase) -->
+  <div id="alertaSpnModal" class="alerta-spn-backdrop" hidden>
+    <div class="alerta-spn-dialog" role="dialog" aria-modal="true" aria-labelledby="alertaSpnTitle">
+      <div class="alerta-spn-header">
+        <h2 id="alertaSpnTitle">Monitoramento bibliográfico por e-mail</h2>
+        <button type="button" id="btnFecharAlerta" class="alerta-spn-close" aria-label="Fechar">&times;</button>
+      </div>
+
+      <p class="alerta-spn-desc">
+        Receba automaticamente novas publicações científicas relacionadas ao Brasil.
+        O relatório inclui resumo no e-mail, <strong>PDF (Vancouver)</strong> e <strong>XLSX no padrão CTFB</strong>.
+      </p>
+
+      <form id="alertaSpnForm">
+        <label class="alerta-spn-field">
+          <span>Táxon de interesse</span>
+          <input type="text" id="alertaTaxon" placeholder="Ex.: Phthiraptera" required>
+        </label>
+
+        <label class="alerta-spn-field">
+          <span>Seu e-mail</span>
+          <input type="email" id="alertaEmail" placeholder="pesquisador@instituicao.edu.br" required>
+        </label>
+
+        <label class="alerta-spn-field">
+          <span>Frequência de recebimento</span>
+          <select id="alertaFrequencia" required>
+            <option value="immediate">Apenas imediatamente</option>
+            <option value="weekly">Semanalmente</option>
+            <option value="monthly" selected>Mensalmente</option>
+            <option value="yearly">Anualmente</option>
+          </select>
+        </label>
+
+        <label class="alerta-spn-field">
+          <span>Abrangência geográfica</span>
+          <input type="text" value="Brasil (fixo)" disabled>
+        </label>
+
+        <label class="alerta-spn-check">
+          <input type="checkbox" id="alertaAceite" required>
+          <span>Concordo em receber os relatórios automáticos neste e-mail.</span>
+        </label>
+
+        <div id="alertaSpnMsg" class="alerta-spn-msg" hidden></div>
+
+        <div class="alerta-spn-actions">
+          <button type="button" id="btnCancelarAlerta" class="alerta-spn-btn-sec">Cancelar</button>
+          <button type="submit" id="btnSalvarAlerta" class="alerta-spn-btn-pri">Ativar alerta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <style>
+    .alerta-spn-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--forest, #244f3f);
+      color: var(--white, #ffffff);
+      border: 1px solid var(--forest-deep, #183b30);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s ease, transform .1s ease;
+    }
+    .alerta-spn-trigger:hover {
+      background: var(--forest-deep, #183b30);
+    }
+    .alerta-spn-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 59, 48, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+    .alerta-spn-backdrop[hidden] {
+      display: none;
+    }
+    .alerta-spn-dialog {
+      background: var(--paper, #fbfaf6);
+      color: var(--ink, #26332d);
+      width: 100%;
+      max-width: 450px;
+      border-radius: 12px;
+      border: 1px solid rgba(36, 79, 63, 0.14);
+      padding: 22px;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.24);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .alerta-spn-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .alerta-spn-header h2 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--forest-deep, #183b30);
+    }
+    .alerta-spn-close {
+      background: transparent;
+      border: none;
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+      color: #5b6861;
+    }
+    .alerta-spn-desc {
+      font-size: 13px;
+      color: #4b5851;
+      margin: 10px 0 16px;
+      line-height: 1.45;
+    }
+    .alerta-spn-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--forest-deep, #183b30);
+    }
+    .alerta-spn-field input,
+    .alerta-spn-field select {
+      padding: 9px 11px;
+      border: 1px solid #cbd3cd;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 400;
+      background: #ffffff;
+      color: var(--ink, #26332d);
+    }
+    .alerta-spn-field input:disabled {
+      background: var(--sage-2, #f1f4ee);
+      color: #5b6861;
+    }
+    .alerta-spn-check {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      font-size: 12.5px;
+      color: #3f4c45;
+      margin: 8px 0 14px;
+    }
+    .alerta-spn-msg {
+      font-size: 13px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+    .alerta-spn-msg.ok {
+      background: #e8eee5;
+      color: #183b30;
+      border: 1px solid #b6cbb8;
+    }
+    .alerta-spn-msg.err {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+    .alerta-spn-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .alerta-spn-btn-sec,
+    .alerta-spn-btn-pri {
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .alerta-spn-btn-sec {
+      background: var(--sage, #e8eee5);
+      color: var(--forest-deep, #183b30);
+    }
+    .alerta-spn-btn-pri {
+      background: var(--forest, #244f3f);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .alerta-spn-btn-pri:hover {
+      background: var(--forest-deep, #183b30);
+    }
+    .alerta-spn-btn-pri:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+  </style>
+
+  <script>
+    (function () {
+      var SUPABASE_URL = "https://qguliwjtcyoqoexudehg.supabase.co";
+      var SUPABASE_PUBLISHABLE_KEY = "sb_publishable_6aJR0marX1ghmWrKtakBZg_gnIEZOFw";
+
+      var modal = document.getElementById("alertaSpnModal");
+      var btnAbrir = document.getElementById("btnAbrirAlerta");
+      var btnFechar = document.getElementById("btnFecharAlerta");
+      var btnCancelar = document.getElementById("btnCancelarAlerta");
+      var form = document.getElementById("alertaSpnForm");
+      var msgBox = document.getElementById("alertaSpnMsg");
+      var btnSalvar = document.getElementById("btnSalvarAlerta");
+      var campoTaxonAlerta = document.getElementById("alertaTaxon");
+      var campoTaxonBusca = document.getElementById("taxon_name");
+
+      if (!modal || !btnAbrir || !form) return;
+
+      function abrir() {
+        if (campoTaxonBusca && campoTaxonBusca.value.trim() && !campoTaxonAlerta.value.trim()) {
+          campoTaxonAlerta.value = campoTaxonBusca.value.trim();
+        }
+        modal.hidden = false;
+      }
+
+      function fechar() {
+        modal.hidden = true;
+        msgBox.hidden = true;
+        msgBox.textContent = "";
+      }
+
+      function mostrarMsg(texto, tipo) {
+        msgBox.textContent = texto;
+        msgBox.className = "alerta-spn-msg " + tipo;
+        msgBox.hidden = false;
+      }
+
+      function calcularProximaExecucao(freq) {
+        var d = new Date();
+        if (freq === "immediate") return d.toISOString();
+        if (freq === "weekly") d.setDate(d.getDate() + 7);
+        else if (freq === "monthly") d.setMonth(d.getMonth() + 1);
+        else d.setFullYear(d.getFullYear() + 1);
+        return d.toISOString();
+      }
+
+      btnAbrir.addEventListener("click", abrir);
+      btnFechar.addEventListener("click", fechar);
+      btnCancelar.addEventListener("click", fechar);
+      modal.addEventListener("click", function (e) {
+        if (e.target === modal) fechar();
+      });
+
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        msgBox.hidden = true;
+
+        var taxon_name = campoTaxonAlerta.value.trim();
+        var email = document.getElementById("alertaEmail").value.trim().toLowerCase();
+        var frequency = document.getElementById("alertaFrequencia").value;
+
+        btnSalvar.disabled = true;
+        btnSalvar.textContent = "Salvando...";
+
+        try {
+          var res = await fetch(SUPABASE_URL + "/rest/v1/alert_subscriptions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "apikey": SUPABASE_PUBLISHABLE_KEY,
+              "Prefer": "return=minimal"
+            },
+            body: JSON.stringify({
+              email: email,
+              taxon_name: taxon_name,
+              frequency: frequency,
+              scope: "brazil",
+              status: "active",
+              next_run_at: calcularProximaExecucao(frequency)
+            })
+          });
+
+          if (res.ok) {
+            form.reset();
+            mostrarMsg("Alerta cadastrado com sucesso!", "ok");
+          } else if (res.status === 409) {
+            mostrarMsg("Esse e-mail já está cadastrado para esse táxon e frequência.", "err");
+          } else {
+            var errText = await res.text();
+            console.error("Erro Supabase:", errText);
+            mostrarMsg("Não foi possível salvar o alerta agora. Tente novamente.", "err");
+          }
+        } catch (err) {
+          console.error(err);
+          mostrarMsg("Erro de conexão ao salvar o alerta.", "err");
+        } finally {
+          btnSalvar.disabled = false;
+          btnSalvar.textContent = "Ativar alerta";
+        }
+      });
+    })();
+  </script>
+
 </body>
 </html>
