@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<title>Alerta Fauna do Brasil</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  h1 { font-size: 1.4rem; }
+  h2 { font-size: 1.1rem; margin-top: 2rem; }
+  form { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; }
+  input, select { padding: .4rem; }
+  input[name="taxon_name"] { flex: 1; min-width: 200px; }
+  input[name="from_date"], input[name="to_date"] { width: 9rem; }
+  button { padding: .4rem 1rem; cursor: pointer; }
+  .flash { padding: .5rem .8rem; border-radius: 4px; margin-bottom: .5rem; }
+  .flash.ok { background: #e6f4ea; color: #1e7e34; }
+  .flash.error { background: #fdecea; color: #b71c1c; }
+  .result { border: 1px solid #ddd; border-radius: 6px; padding: .8rem 1rem; margin-bottom: .8rem; }
+  .result .tag { display: inline-block; background: #eef; color: #334; border-radius: 3px; padding: .1rem .5rem; font-size: .8rem; margin-bottom: .4rem; }
+  .result .ref { font-size: .9rem; line-height: 1.4; }
+  .result a { color: #1a5fb4; }
+  .muted { color: #666; font-size: .9rem; }
+</style>
+</head>
+<body>
+
+<h1>Alerta de Fauna do Brasil</h1>
+<p>Busca artigos científicos (OpenAlex) descrevendo/registrando espécies da fauna do Brasil, por táxon. Sem cadastro — digite e busque a cada visita.</p>
+<p><strong>Atenção</strong> ao fato de que a busca não é feita em todas as revistas científicas que descrevem espécies de animais do Brasil. Não considere essa busca como suficiente.</p>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, msg in messages %}
+    <div class="flash {{ category }}">{{ msg }}</div>
+  {% endfor %}
+{% endwith %}
+
+<form method="post" action="{{ url_for('search') }}">
+  <input type="text" name="taxon_name" placeholder="Genus species (ex: Harpia harpyja)" value="{{ taxon_name or '' }}" required>
+  <select name="uf">
+    <option value="">UF (opcional)</option>
+    {% for s in states %}
+      <option value="{{ s }}" {% if s == uf %}selected{% endif %}>{{ s }}</option>
+    {% endfor %}
+  </select>
+  <label>De <input type="text" name="from_date" placeholder="AAAA, AAAA-MM ou AAAA-MM-DD" value="{{ from_date or '' }}" required></label>
+  <label>Até <input type="text" name="to_date" placeholder="vazio = hoje" value="{{ to_date or '' }}"></label>
+  <button type="submit">Buscar</button>
+</form>
+
+{% if results is not none %}
+<h2>Resultado ({{ results | length }})</h2>
+{% if results %}
+  <p><a href="{{ url_for('download', taxon_name=taxon_name, uf=uf, from_date=from_date, to_date=to_date) }}">Baixar .txt</a></p>
+  {% for r in results %}
+  <div class="result">
+    <span class="tag">{{ r.record_type if r.record_type != 'unclassified' else 'sem classificação' }}</span>
+    <div class="ref">{{ format_reference(r) }}</div>
+    {% set zb = zoobank_link(r) %}
+    {% if zb %}<div class="muted">ZooBank: <a href="{{ zb }}" target="_blank">{{ r.zoobank_lsid }}</a></div>{% endif %}
+    {% if not r.doi %}<div class="muted"><a href="https://openalex.org/{{ r.source_id.rsplit('/', 1)[-1] }}" target="_blank">Ver no OpenAlex</a></div>{% endif %}
+  </div>
+  {% endfor %}
+{% else %}
+  <p class="muted">Nenhum artigo encontrado nesse período.</p>
+{% endif %}
+{% endif %}
+
+</body>
+</html>
