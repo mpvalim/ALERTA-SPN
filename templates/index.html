@@ -1,69 +1,445 @@
 <!doctype html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<title>Alerta Fauna do Brasil</title>
-<style>
-  body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; color: #222; }
-  h1 { font-size: 1.4rem; }
-  h2 { font-size: 1.1rem; margin-top: 2rem; }
-  form { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; }
-  input, select { padding: .4rem; }
-  input[name="taxon_name"] { flex: 1; min-width: 200px; }
-  input[name="from_date"], input[name="to_date"] { width: 9rem; }
-  button { padding: .4rem 1rem; cursor: pointer; }
-  .flash { padding: .5rem .8rem; border-radius: 4px; margin-bottom: .5rem; }
-  .flash.ok { background: #e6f4ea; color: #1e7e34; }
-  .flash.error { background: #fdecea; color: #b71c1c; }
-  .result { border: 1px solid #ddd; border-radius: 6px; padding: .8rem 1rem; margin-bottom: .8rem; }
-  .result .tag { display: inline-block; background: #eef; color: #334; border-radius: 3px; padding: .1rem .5rem; font-size: .8rem; margin-bottom: .4rem; }
-  .result .ref { font-size: .9rem; line-height: 1.4; }
-  .result a { color: #1a5fb4; }
-  .muted { color: #666; font-size: .9rem; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#244f3f">
+  <title>ALERTA-SPN | Monitoramento científico da fauna brasileira</title>
+  <style>
+    :root {
+      --forest: #244f3f;
+      --forest-deep: #183b30;
+      --leaf: #527b5f;
+      --olive: #87936a;
+      --sage: #e8eee5;
+      --sage-2: #f1f4ee;
+      --paper: #fbfaf6;
+      --white: #ffffff;
+      --ink: #26332d;
+      --muted: #68756d;
+      --line: #dce4da;
+      --gold: #bd9858;
+      --gold-soft: #f4eddf;
+      --danger: #a33d32;
+      --danger-bg: #fbefed;
+      --success: #286347;
+      --success-bg: #eaf3ed;
+      --shadow: 0 18px 48px rgba(28, 57, 43, .09);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 10% 0%, rgba(135,147,106,.13), transparent 34rem),
+        linear-gradient(180deg, #f5f7f1 0%, var(--paper) 420px, #f8f8f4 100%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+    a { color: var(--forest); }
+    .page-shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+
+    .topbar {
+      background: var(--forest-deep);
+      color: rgba(255,255,255,.88);
+      border-bottom: 3px solid var(--gold);
+    }
+    .topbar-inner {
+      min-height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-mark {
+      width: 39px; height: 39px; flex: 0 0 39px;
+      display: grid; place-items: center;
+      color: #f6f3e9;
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 12px;
+      background: rgba(255,255,255,.08);
+    }
+    .brand-name { color: #fff; font-weight: 760; letter-spacing: .11em; font-size: .88rem; }
+    .brand-sub { color: rgba(255,255,255,.68); font-size: .72rem; letter-spacing: .035em; }
+    .topbar-note { font-size: .78rem; color: rgba(255,255,255,.7); text-align: right; }
+
+    .hero { padding: 46px 0 30px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      color: var(--leaf); font-size: .72rem; font-weight: 800;
+      letter-spacing: .13em; text-transform: uppercase;
+    }
+    .eyebrow:before { content: ""; width: 24px; height: 1px; background: var(--gold); }
+    h1 {
+      max-width: 780px; margin: 12px 0 12px;
+      color: var(--forest-deep); font-size: clamp(2rem, 4.2vw, 3.35rem);
+      line-height: 1.08; letter-spacing: -.045em; font-weight: 760;
+    }
+    .hero-copy { max-width: 760px; margin: 0; color: var(--muted); font-size: 1.02rem; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 21px; }
+    .meta-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px;
+      background: rgba(255,255,255,.72); color: #526258; font-size: .76rem; font-weight: 650;
+    }
+    .meta-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--olive); }
+
+    .notice {
+      display: flex; gap: 12px; align-items: flex-start;
+      padding: 15px 17px; margin: 0 0 22px;
+      border: 1px solid #e8dfcb; border-left: 4px solid var(--gold);
+      border-radius: 12px; background: #fbf8f0; color: #665a43;
+      font-size: .88rem;
+    }
+    .notice strong { color: #51452f; }
+    .notice-icon { flex: 0 0 auto; color: #a17d3d; margin-top: 1px; }
+
+    .panel {
+      background: var(--white); border: 1px solid rgba(36,79,63,.12);
+      border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
+    }
+    .panel-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      padding: 21px 25px; background: linear-gradient(105deg, #f1f5ef, #fbfaf6);
+      border-bottom: 1px solid var(--line);
+    }
+    .panel-title-wrap { display: flex; align-items: center; gap: 12px; }
+    .panel-icon {
+      width: 39px; height: 39px; display: grid; place-items: center;
+      border-radius: 12px; color: var(--forest); background: var(--sage);
+    }
+    .panel-head h2 { margin: 0; color: var(--forest-deep); font-size: 1.08rem; letter-spacing: -.015em; }
+    .panel-head p { margin: 2px 0 0; color: var(--muted); font-size: .78rem; }
+    .required-note { color: var(--muted); font-size: .75rem; white-space: nowrap; }
+
+    .search-form { padding: 25px; }
+    .field-grid {
+      display: grid; grid-template-columns: minmax(220px, 1.6fr) minmax(130px, .7fr) minmax(150px, .85fr) minmax(150px, .85fr);
+      gap: 17px;
+    }
+    .field { min-width: 0; }
+    .field label {
+      display: block; margin: 0 0 7px; color: #425348;
+      font-size: .78rem; font-weight: 750;
+    }
+    .field label .optional { color: #879189; font-weight: 500; }
+    .control {
+      width: 100%; min-height: 47px; padding: 11px 13px;
+      border: 1px solid #d5ded4; border-radius: 10px;
+      background: #fff; color: var(--ink); font: inherit; font-size: .91rem;
+      outline: none; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    .control::placeholder { color: #a0aaa2; }
+    .control:focus { border-color: var(--leaf); box-shadow: 0 0 0 3px rgba(82,123,95,.15); background: #fff; }
+    select.control { cursor: pointer; }
+    .field-help { margin: 6px 0 0; color: #89938b; font-size: .7rem; }
+    .form-footer {
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      margin-top: 23px; padding-top: 19px; border-top: 1px solid #edf0eb;
+    }
+    .form-hint { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: .78rem; }
+    .submit-btn {
+      display: inline-flex; justify-content: center; align-items: center; gap: 10px;
+      min-height: 47px; padding: 0 22px; border: 0; border-radius: 10px;
+      background: var(--forest); color: #fff; font: inherit; font-size: .88rem; font-weight: 750;
+      cursor: pointer; box-shadow: 0 5px 13px rgba(36,79,63,.18);
+      transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+    }
+    .submit-btn:hover { background: #1c4334; transform: translateY(-1px); box-shadow: 0 8px 18px rgba(36,79,63,.22); }
+    .submit-btn:focus-visible { outline: 3px solid rgba(189,152,88,.55); outline-offset: 3px; }
+
+    .messages { margin: 0 0 20px; }
+    .flash {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 12px 15px; border-radius: 10px; margin: 0 0 9px;
+      font-size: .86rem; border: 1px solid transparent;
+    }
+    .flash.error { color: var(--danger); background: var(--danger-bg); border-color: #f1d8d4; }
+    .flash.ok { color: var(--success); background: var(--success-bg); border-color: #d7e8dc; }
+
+    .results-section { padding: 30px 0 54px; }
+    .results-heading {
+      display: flex; justify-content: space-between; align-items: end; gap: 18px;
+      margin: 0 0 17px;
+    }
+    .results-heading h2 { margin: 0; color: var(--forest-deep); font-size: 1.45rem; letter-spacing: -.03em; }
+    .results-heading p { margin: 4px 0 0; color: var(--muted); font-size: .82rem; }
+    .count-pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px;
+      border: 1px solid #d8e3d8; border-radius: 999px; background: #edf3ec;
+      color: var(--forest); font-size: .8rem; font-weight: 800; white-space: nowrap;
+    }
+    .download-row { display: flex; justify-content: flex-end; margin: 0 0 14px; }
+    .download-link {
+      display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px;
+      border: 1px solid #d7e1d5; border-radius: 9px; background: #fff;
+      color: var(--forest); font-size: .82rem; font-weight: 750; text-decoration: none;
+      transition: background .18s ease, border-color .18s ease;
+    }
+    .download-link:hover { background: var(--sage-2); border-color: #b8c9b8; }
+    .result-card {
+      padding: 18px 20px; margin: 0 0 12px; border: 1px solid var(--line);
+      border-radius: 13px; background: #fff; box-shadow: 0 4px 14px rgba(35,58,43,.035);
+    }
+    .result-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 9px; }
+    .result-tag {
+      display: inline-flex; padding: 5px 9px; border-radius: 6px;
+      background: var(--sage); color: var(--forest); font-size: .69rem;
+      font-weight: 800; letter-spacing: .035em; text-transform: uppercase;
+    }
+    .result-ref { color: #34443a; font-size: .9rem; line-height: 1.65; overflow-wrap: anywhere; }
+    .result-ref a { color: var(--forest); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    .result-ref a:hover { color: #8b6b36; }
+    .result-extra { margin-top: 8px; color: var(--muted); font-size: .77rem; }
+    .result-extra a { font-weight: 650; }
+    .empty-state {
+      padding: 35px 22px; border: 1px dashed #cbd8ca; border-radius: 14px;
+      background: rgba(255,255,255,.72); text-align: center;
+    }
+    .empty-state strong { display: block; margin: 8px 0 3px; color: var(--forest); }
+    .empty-state p { margin: 0; color: var(--muted); font-size: .86rem; }
+
+    .footer {
+      padding: 20px 0 28px; border-top: 1px solid #e3e8df;
+      color: #7a857d; font-size: .73rem;
+    }
+    .footer-inner { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+    .footer strong { color: #526258; font-weight: 750; }
+
+    @media (max-width: 820px) {
+      .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero { padding-top: 35px; }
+    }
+    @media (max-width: 560px) {
+      .page-shell { width: min(100% - 26px, 1120px); }
+      .topbar-inner { min-height: 59px; }
+      .topbar-note { display: none; }
+      .hero { padding: 30px 0 22px; }
+      .hero-copy { font-size: .92rem; }
+      .panel-head { padding: 17px; }
+      .required-note { display: none; }
+      .search-form { padding: 18px 16px; }
+      .field-grid { grid-template-columns: 1fr; gap: 13px; }
+      .form-footer { align-items: stretch; flex-direction: column; }
+      .submit-btn { width: 100%; }
+      .results-section { padding-top: 25px; }
+      .results-heading { align-items: flex-start; flex-direction: column; }
+      .result-card { padding: 15px; }
+    }
+  </style>
 </head>
 <body>
+  <header class="topbar">
+    <div class="page-shell topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+            <path d="M19.8 3.8C12.2 3.7 6.1 5.2 4.1 10.1c-1.1 2.8.4 5.8 3.2 6.2 3.2.5 5.9-2.1 7.1-5.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M4.2 20.2c2.1-5.8 6.1-9.2 12.3-12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M13.5 3.9c.1 2.2 1.1 3.8 3.1 4.8 1.8-1.4 2.8-3 3.2-4.9-2.1-.4-4.2-.3-6.3.1Z" fill="#bd9858"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">ALERTA-SPN</div>
+          <div class="brand-sub">Monitoramento científico da fauna brasileira</div>
+        </div>
+      </div>
+      <div class="topbar-note">Ferramenta de apoio à prospecção bibliográfica</div>
+    </div>
+  </header>
 
-<h1>Alerta de Fauna do Brasil</h1>
-<p>Busca artigos científicos (OpenAlex) descrevendo/registrando espécies da fauna do Brasil, por táxon. Sem cadastro — digite e busque a cada visita.</p>
-<p><strong>Atenção</strong> ao fato de que a busca não é feita em todas as revistas científicas que descrevem espécies de animais do Brasil. Não considere essa busca como suficiente.</p>
+  <main class="page-shell">
+    <section class="hero">
+      <div class="eyebrow">Literatura científica · Biodiversidade</div>
+      <h1>Acompanhe novas publicações sobre a fauna brasileira.</h1>
+      <p class="hero-copy">
+        Consulte artigos científicos associados a um táxon e identifique registros relacionados ao Brasil.
+        Informe o nome científico e o intervalo de publicação para iniciar a busca.
+      </p>
+      <div class="hero-meta">
+        <span class="meta-chip"><span class="meta-dot"></span> Busca sob demanda</span>
+        <span class="meta-chip"><span class="meta-dot"></span> Fonte bibliográfica: OpenAlex</span>
+        <span class="meta-chip"><span class="meta-dot"></span> Exportação em TXT</span>
+      </div>
+    </section>
 
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% for category, msg in messages %}
-    <div class="flash {{ category }}">{{ msg }}</div>
-  {% endfor %}
-{% endwith %}
+    <div class="notice" role="note">
+      <svg class="notice-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/>
+        <path d="M12 10.5v5M12 7.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <div><strong>Importante:</strong> a busca depende da cobertura e dos metadados disponíveis na OpenAlex. Ela não contempla necessariamente todos os periódicos ou trabalhos científicos sobre a fauna brasileira e não deve ser considerada uma revisão bibliográfica exaustiva.</div>
+    </div>
 
-<form method="post" action="{{ url_for('search') }}">
-  <input type="text" name="taxon_name" placeholder="Genus species (ex: Harpia harpyja)" value="{{ taxon_name or '' }}" required>
-  <select name="uf">
-    <option value="">UF (opcional)</option>
-    {% for s in states %}
-      <option value="{{ s }}" {% if s == uf %}selected{% endif %}>{{ s }}</option>
-    {% endfor %}
-  </select>
-  <label>De <input type="text" name="from_date" placeholder="AAAA, AAAA-MM ou AAAA-MM-DD" value="{{ from_date or '' }}" required></label>
-  <label>Até <input type="text" name="to_date" placeholder="vazio = hoje" value="{{ to_date or '' }}"></label>
-  <button type="submit">Buscar</button>
-</form>
+    <section class="panel" aria-labelledby="search-title">
+      <div class="panel-head">
+        <div class="panel-title-wrap">
+          <div class="panel-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/>
+              <path d="m16 16 4.3 4.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <h2 id="search-title">Parâmetros da pesquisa</h2>
+            <p>Preencha os campos para consultar a literatura científica.</p>
+          </div>
+        </div>
+        <div class="required-note">* Campos obrigatórios</div>
+      </div>
 
-{% if results is not none %}
-<h2>Resultado ({{ results | length }})</h2>
-{% if results %}
-  <p><a href="{{ url_for('download', taxon_name=taxon_name, uf=uf, from_date=from_date, to_date=to_date) }}">Baixar .txt</a></p>
-  {% for r in results %}
-  <div class="result">
-    <span class="tag">{{ r.record_type if r.record_type != 'unclassified' else 'sem classificação' }}</span>
-    <div class="ref">{{ format_reference(r) }}</div>
-    {% set zb = zoobank_link(r) %}
-    {% if zb %}<div class="muted">ZooBank: <a href="{{ zb }}" target="_blank">{{ r.zoobank_lsid }}</a></div>{% endif %}
-    {% if not r.doi %}<div class="muted"><a href="https://openalex.org/{{ r.source_id.rsplit('/', 1)[-1] }}" target="_blank">Ver no OpenAlex</a></div>{% endif %}
-  </div>
-  {% endfor %}
-{% else %}
-  <p class="muted">Nenhum artigo encontrado nesse período.</p>
-{% endif %}
-{% endif %}
+      <form class="search-form" method="post" action="{{ url_for('search') }}" id="search-form">
+        <div class="field-grid">
+          <div class="field">
+            <label for="taxon_name">Táxon <span aria-hidden="true">*</span></label>
+            <input class="control" id="taxon_name" type="text" name="taxon_name"
+                   placeholder="Ex.: Harpia harpyja" value="{{ taxon_name or '' }}"
+                   autocomplete="off" required>
+            <p class="field-help">Informe o gênero ou gênero e espécie.</p>
+          </div>
 
+          <div class="field">
+            <label for="uf">Unidade federativa <span class="optional">(opcional)</span></label>
+            <select class="control" id="uf" name="uf">
+              <option value="">Todas as UFs</option>
+              {% for s in states %}
+                <option value="{{ s }}" {% if s == uf %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+            <p class="field-help">Refina a busca por estado.</p>
+          </div>
+
+          <div class="field">
+            <label for="from_date">Publicado a partir de <span aria-hidden="true">*</span></label>
+            <input class="control" id="from_date" type="text" name="from_date"
+                   placeholder="AAAA ou AAAA-MM" value="{{ from_date or '' }}" required>
+            <p class="field-help">Ex.: 2020, 2020-05 ou 2020-05-15.</p>
+          </div>
+
+          <div class="field">
+            <label for="to_date">Publicado até <span class="optional">(opcional)</span></label>
+            <input class="control" id="to_date" type="text" name="to_date"
+                   placeholder="Vazio = hoje" value="{{ to_date or '' }}">
+            <p class="field-help">Aceita ano, mês ou data completa.</p>
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <div class="form-hint">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 10.5v5M12 7.5h.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            A consulta pode levar alguns instantes, conforme o volume de resultados.
+          </div>
+          <button class="submit-btn" type="submit" id="submit-button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/>
+              <path d="m16 16 4.3 4.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            Buscar publicações
+          </button>
+        </div>
+      </form>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <section class="messages" aria-live="polite" style="margin-top:20px">
+          {% for category, msg in messages %}
+            <div class="flash {{ category }}">
+              <span aria-hidden="true">{% if category == 'error' %}⚠{% else %}✓{% endif %}</span>
+              <div>{{ msg }}</div>
+            </div>
+          {% endfor %}
+        </section>
+      {% endif %}
+    {% endwith %}
+
+    {% if results is not none %}
+      <section class="results-section" aria-labelledby="results-title" id="results">
+        <div class="results-heading">
+          <div>
+            <div class="eyebrow">Retorno da consulta</div>
+            <h2 id="results-title">Publicações encontradas</h2>
+            <p>
+              {{ taxon_name }}
+              {% if uf %} · UF: {{ uf }}{% endif %}
+              · {{ from_date }} a {{ to_date }}
+            </p>
+          </div>
+          <div class="count-pill">{{ results | length }} resultado(s)</div>
+        </div>
+
+        {% if results %}
+          <div class="download-row">
+            <a class="download-link" href="{{ url_for('download', taxon_name=taxon_name, uf=uf, from_date=from_date, to_date=to_date) }}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 3.8v10.5m0 0 4-4m-4 4-4-4M4.5 16.5v2.2c0 .8.6 1.4 1.4 1.4h12.2c.8 0 1.4-.6 1.4-1.4v-2.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Baixar resultados (.txt)
+            </a>
+          </div>
+
+          {% for r in results %}
+            <article class="result-card">
+              <div class="result-top">
+                <span class="result-tag">{{ r.record_type if r.record_type != 'unclassified' else 'Sem classificação' }}</span>
+              </div>
+              <div class="result-ref">{{ format_reference(r) }}</div>
+              {% set zb = zoobank_link(r) %}
+              {% if zb %}
+                <div class="result-extra">ZooBank: <a href="{{ zb }}" target="_blank" rel="noopener noreferrer">{{ r.zoobank_lsid }}</a></div>
+              {% endif %}
+              {% if not r.doi %}
+                <div class="result-extra"><a href="https://openalex.org/{{ r.source_id.rsplit('/', 1)[-1] }}" target="_blank" rel="noopener noreferrer">Consultar registro na OpenAlex</a></div>
+              {% endif %}
+            </article>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state">
+            <svg width="31" height="31" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.8" stroke="#87936a" stroke-width="1.6"/>
+              <path d="m16 16 4.3 4.3" stroke="#87936a" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <strong>Nenhuma publicação encontrada neste recorte.</strong>
+            <p>Experimente ampliar o período ou retirar o filtro por unidade federativa.</p>
+          </div>
+        {% endif %}
+      </section>
+    {% endif %}
+  </main>
+
+  <footer class="footer">
+    <div class="page-shell footer-inner">
+      <span><strong>ALERTA-SPN</strong> · Ferramenta de apoio à prospecção bibliográfica.</span>
+      <span>Dados bibliográficos consultados na OpenAlex.</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var form = document.getElementById("search-form");
+      var button = document.getElementById("submit-button");
+      if (form && button) {
+        form.addEventListener("submit", function () {
+          button.disabled = true;
+          button.style.opacity = ".78";
+          button.style.cursor = "wait";
+          button.innerHTML = '<span>Consultando publicações…</span>';
+        });
+      }
+      var results = document.getElementById("results");
+      if (results) {
+        window.setTimeout(function () {
+          results.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 120);
+      }
+    })();
+  </script>
 </body>
 </html>
